@@ -107,6 +107,28 @@ td strong { color: #403a50; font-weight: 600; }
 .status-low { color: var(--amber); background: #fff6e6; }
 .status-healthy { color: var(--green); background: #eaf7f1; }
 .dashboard-footnote { margin: -7px 0 0; color: #928ba0; font-size: 10px; }
+.reorder-watch { padding-bottom: 15px; }
+.reorder-watch .panel-heading { align-items: flex-start; }
+.reorder-watch-legend { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; color: var(--muted); font-size: 9px; }
+.reorder-watch-legend span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.reorder-watch-key { width: 10px; height: 7px; border-radius: 2px; background: var(--amber); }
+.reorder-watch-marker { width: 2px; height: 12px; background: #574e65; }
+.reorder-watch-axis,.reorder-watch-row { display: grid; grid-template-columns: minmax(130px, .75fr) minmax(0, 1.6fr); align-items: center; gap: 18px; padding-right: 22px; padding-left: 22px; }
+.reorder-watch-axis { padding-top: 5px; padding-bottom: 7px; color: #918a9e; font-size: 9px; }
+.reorder-watch-axis > div { display: flex; flex-direction: column; gap: 6px; }
+.reorder-watch-ticks { display: flex; justify-content: space-between; color: #a09aa8; font-variant-numeric: tabular-nums; }
+.reorder-watch-rows { display: flex; flex-direction: column; }
+.reorder-watch-row { min-height: 43px; border-top: 1px solid #f3f0f5; }
+.reorder-watch-product { display: flex; min-width: 0; flex-direction: column; gap: 3px; }
+.reorder-watch-product strong { overflow: hidden; color: #403a50; font-size: 10px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.reorder-watch-product span { overflow: hidden; color: #918a9e; font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
+.reorder-watch-plot { display: flex; min-width: 0; align-items: center; gap: 10px; }
+.reorder-watch-track { position: relative; height: 9px; flex: 1; overflow: visible; border-radius: 5px; background: #f0edf4; }
+.reorder-watch-bar { display: block; height: 100%; border-radius: inherit; background: var(--amber); }
+.reorder-watch-out .reorder-watch-bar { background: var(--red); }
+.reorder-watch-threshold { position: absolute; top: -4px; width: 2px; height: 17px; background: #574e65; }
+.reorder-watch-value { min-width: 95px; color: #625d70; font-size: 9px; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.reorder-watch-state { padding: 18px 22px; color: var(--muted); font-size: 10px; }
 .empty-panel { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; border: 1px dashed #ded7ea; border-radius: 9px; color: #777186; background: #fff; font-size: 10px; }
 
 .data-panel { min-width: 0; }
@@ -522,6 +544,10 @@ th.sortable button { gap: 6px; padding: 13px 18px; }
   .order-line { grid-template-columns: 1fr 1fr; align-items: end; }
   .order-line .text-button { justify-self: start; padding: 4px; }
   .activity-row,.notification-row { padding-right: 13px; padding-left: 13px; }
+  .reorder-watch .panel-heading { flex-direction: column; }
+  .reorder-watch-axis,.reorder-watch-row { grid-template-columns: minmax(88px, .7fr) minmax(0, 1.5fr); gap: 10px; padding-right: 13px; padding-left: 13px; }
+  .reorder-watch-legend { justify-content: flex-start; }
+  .reorder-watch-value { min-width: 74px; font-size: 8px; }
   .stockflow-chat-launcher { right: 16px; bottom: 16px; min-height: 46px; }
   .stockflow-chat-panel { right: 12px; bottom: 72px; height: min(600px, calc(100dvh - 88px)); min-height: min(340px, calc(100dvh - 100px)); max-height: calc(100dvh - 88px); }
   .stockflow-chat-header { min-height: 58px; }

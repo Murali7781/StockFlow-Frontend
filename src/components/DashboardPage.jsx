@@ -33,6 +33,63 @@ function StatCard({ label, value, note, icon, tone }) {
   )
 }
 
+function ReorderWatch({ products, defaultThreshold, loading }) {
+  const rows = products.slice(0, 10).map((product) => ({
+    ...product,
+    quantity: Number(product.quantityOnHand || 0),
+    threshold: Number(product.lowStockThreshold ?? defaultThreshold ?? 0),
+  }))
+  const maximum = Math.max(...rows.flatMap(({ quantity, threshold }) => [quantity, threshold]), 1)
+  const ticks = [0, maximum / 2, maximum]
+
+  return (
+    <section className="panel reorder-watch">
+      <div className="panel-heading">
+        <div>
+          <h2>Reorder watch</h2>
+          <p>Current units compared with each product’s reorder threshold.</p>
+        </div>
+        <div className="reorder-watch-legend" aria-label="Chart legend">
+          <span><i className="reorder-watch-key" /> Units on hand</span>
+          <span><i className="reorder-watch-marker" /> Reorder point</span>
+        </div>
+      </div>
+      {loading ? <div className="reorder-watch-state">Loading stock levels…</div>
+        : rows.length ? <>
+          <div className="reorder-watch-axis" aria-label={`Horizontal axis: units on hand, from 0 to ${number.format(maximum)} units`}>
+            <span>Product</span>
+            <div><span>Units on hand</span><span className="reorder-watch-ticks">
+              {ticks.map((tick, index) => <span key={index}>{number.format(tick)}</span>)}
+            </span></div>
+          </div>
+          <div className="reorder-watch-rows" role="list" aria-label="Low-stock product levels">
+            {rows.map((product) => {
+              const quantityWidth = Math.min((product.quantity / maximum) * 100, 100)
+              const thresholdPosition = Math.min((product.threshold / maximum) * 100, 100)
+              return <div className="reorder-watch-row" role="listitem" key={product.id}>
+                <div className="reorder-watch-product">
+                  <strong title={product.name}>{product.name}</strong>
+                  <span>{product.sku}</span>
+                </div>
+                <div className="reorder-watch-plot">
+                  <div
+                    className={`reorder-watch-track${product.quantity === 0 ? ' reorder-watch-out' : ''}`}
+                    role="img"
+                    aria-label={`${number.format(product.quantity)} units on hand; reorder point ${number.format(product.threshold)} units`}
+                  >
+                    <span className="reorder-watch-bar" style={{ width: `${quantityWidth}%` }} />
+                    <span className="reorder-watch-threshold" style={{ left: `${thresholdPosition}%` }} />
+                  </div>
+                  <span className="reorder-watch-value">{number.format(product.quantity)} / {number.format(product.threshold)} units</span>
+                </div>
+              </div>
+            })}
+          </div>
+        </> : <div className="reorder-watch-state">No products are currently at or below their reorder threshold.</div>}
+    </section>
+  )
+}
+
 function LowStockTable({ products, defaultThreshold, loading, onNavigate }) {
   function status(product) {
     const quantity = Number(product.quantityOnHand)
@@ -131,7 +188,7 @@ function RecentProducts({ products, loading, onNavigate }) {
   )
 }
 
-export default function DashboardPage({ onNavigate, onAddProduct, user }) {
+export default function DashboardPage({ onNavigate, onAddProduct }) {
   const [summary, setSummary] = useState(null)
   const [recentProducts, setRecentProducts] = useState([])
   const [loading, setLoading] = useState(true)
@@ -163,7 +220,7 @@ export default function DashboardPage({ onNavigate, onAddProduct, user }) {
     return () => { active = false }
   }, [refresh])
 
-  const organizationName = user?.organization?.name || 'your workspace'
+  const organizationName = 'ShopFlex'
   const value = (item) => loading || !summary ? '—' : number.format(item || 0)
   return (
     <section className="page-section dashboard-page">
@@ -245,6 +302,11 @@ export default function DashboardPage({ onNavigate, onAddProduct, user }) {
           Showing {summary.lowStockProducts.length} of {number.format(summary.lowStockCount)} low stock items.
         </p>
       )}
+      <ReorderWatch
+        products={summary?.lowStockProducts || []}
+        defaultThreshold={summary?.defaultLowStockThreshold}
+        loading={loading}
+      />
       <RecentProducts products={recentProducts} loading={recentLoading} onNavigate={onNavigate} />
       {!loading && summary?.totalProducts === 0 && (
         <div className="empty-panel">

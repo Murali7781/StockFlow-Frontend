@@ -421,10 +421,10 @@ export default function App() {
       <aside className={`sidebar${sidebarOpen ? ' sidebar-open' : ''}`}>
         <div className="brand"><span className="brand-mark">S</span><span className="brand-word">stockflow</span></div>
         <div className="workspace-switcher">
-          <div className="workspace-avatar">{(session.user.organization?.name || 'S').slice(0, 1).toUpperCase()}</div>
+          <div className="workspace-avatar">S</div>
           <div className="workspace-copy">
-            <strong>{session.user.organization?.name || 'Workspace'}</strong>
-            <span>Inventory workspace</span>
+            <strong>ShopFlex</strong>
+            <span>ShopFlex Inventory Workspace</span>
           </div>
         </div>
         <nav className="side-nav" aria-label="Main navigation">
@@ -476,7 +476,6 @@ export default function App() {
               element={<DashboardPage
                 onNavigate={navigate}
                 onAddProduct={addProductFromDashboard}
-                user={session.user}
               />}
             />
             <Route
