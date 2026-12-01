@@ -10,19 +10,36 @@ function initialValues(fields, item) {
   ]))
 }
 
-function Field({ field, value, onChange }) {
+function Field({ field, value, onChange, options = [] }) {
   const common = {
     id: `field-${field.name}`,
     name: field.name,
     required: field.required,
     maxLength: field.maxLength,
-    value,
-    onChange: (event) => onChange(field.name, event.target.value),
+    ...(field.type === 'checkbox'
+      ? {
+          checked: Boolean(value),
+          onChange: (event) => onChange(field.name, event.target.checked),
+        }
+      : {
+          value,
+          onChange: (event) => onChange(field.name, event.target.value),
+        }),
   }
   return (
-    <label className={field.full ? 'form-field form-full' : 'form-field'} htmlFor={common.id}>
+    <label
+      className={`form-field${field.full ? ' form-full' : ''}${field.type === 'checkbox' ? ' form-checkbox' : ''}`}
+      htmlFor={common.id}
+    >
       {field.label}
-      {field.multiline ? (
+      {field.type === 'select' ? (
+        <select {...common}>
+          <option value="">{field.placeholder || `Select ${field.label.toLowerCase()}`}</option>
+          {options.map((option) => (
+            <option key={option.value} value={option.value}>{option.label}</option>
+          ))}
+        </select>
+      ) : field.multiline ? (
         <textarea {...common} rows="3" placeholder={field.placeholder || ''} />
       ) : (
         <input
@@ -39,12 +56,14 @@ function Field({ field, value, onChange }) {
 
 export default function ResourcePage({ config, onNotify, openCreateRequest = false, onCreateRequestConsumed }) {
   const fields = config.fields
+  const sortable = config.sortable || []
   const [items, setItems] = useState([])
   const [defaultLowStockThreshold, setDefaultLowStockThreshold] = useState(null)
   const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 })
   const [page, setPage] = useState(1)
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
+  const [filterValues, setFilterValues] = useState({})
   const [sortBy, setSortBy] = useState(config.defaultSort || 'name')
   const [sortOrder, setSortOrder] = useState('ASC')
   const [loading, setLoading] = useState(true)
@@ -54,6 +73,7 @@ export default function ResourcePage({ config, onNotify, openCreateRequest = fal
   const [modalItem, setModalItem] = useState(() => (openCreateRequest ? null : undefined))
   const [deleteItem, setDeleteItem] = useState(null)
   const [values, setValues] = useState(() => (openCreateRequest ? initialValues(fields) : {}))
+  const [fieldOptions, setFieldOptions] = useState({})
   const [formError, setFormError] = useState('')
   const [refresh, setRefresh] = useState(0)
 
@@ -68,7 +88,7 @@ export default function ResourcePage({ config, onNotify, openCreateRequest = fal
   useEffect(() => {
     let active = true
     api.get(config.path, {
-      params: { page, limit: 10, search, sortBy, sortOrder },
+      params: { page, limit: 10, search, sortBy, sortOrder, ...filterValues },
     }).then(({ data }) => {
       if (!active) return
       const payload = data.data
@@ -84,7 +104,7 @@ export default function ResourcePage({ config, onNotify, openCreateRequest = fal
       if (active) setLoading(false)
     })
     return () => { active = false }
-  }, [config.path, page, search, sortBy, sortOrder, refresh, onNotify])
+  }, [config.path, page, search, sortBy, sortOrder, filterValues, refresh, onNotify])
 
   useEffect(() => {
     let active = true
@@ -97,6 +117,40 @@ export default function ResourcePage({ config, onNotify, openCreateRequest = fal
       })
     return () => { active = false }
   }, [refresh, onNotify])
+
+  useEffect(() => {
+    let active = true
+    const optionFields = Array.from(
+      new Map(
+        [...fields, ...(config.filters || [])]
+          .filter((field) => field.optionsEndpoint)
+          .map((field) => [field.name, field]),
+      ).values(),
+    )
+    if (optionFields.length === 0) return undefined
+
+    Promise.all(optionFields.map(async (field) => {
+      const { data } = await api.get(field.optionsEndpoint, {
+        params: {
+          page: 1,
+          limit: 100,
+          sortBy: 'name',
+          sortOrder: 'ASC',
+          ...field.optionsParams,
+        },
+      })
+      const records = data.data.items || data.data.categories || []
+      return [
+        field.name,
+        records.map((record) => ({ value: record.id, label: record.name })),
+      ]
+    })).then((entries) => {
+      if (active) setFieldOptions(Object.fromEntries(entries))
+    }).catch((error) => {
+      if (active) onNotify(getErrorMessage(error), 'error')
+    })
+    return () => { active = false }
+  }, [fields, config.filters, onNotify])
 
   const openForm = useCallback((item) => {
     setModalItem(item || null)
@@ -114,10 +168,12 @@ export default function ResourcePage({ config, onNotify, openCreateRequest = fal
     setSaving(true)
     setFormError('')
     const payload = {}
-    for (const field of fields) {
+    for (const field of fields.filter((item) => !item.createOnly || !modalItem)) {
       const value = values[field.name]
       if (field.type === 'number') {
         payload[field.name] = value === '' && !field.required ? null : Number(value)
+      } else if (field.type === 'select') {
+        payload[field.name] = value === '' && !field.required ? null : value
       } else {
         payload[field.name] = value === '' && !field.required ? null : value
       }
@@ -156,7 +212,7 @@ export default function ResourcePage({ config, onNotify, openCreateRequest = fal
   }
 
   function toggleSort(field) {
-    if (!config.sortable.includes(field)) return
+    if (!sortable.includes(field)) return
     if (sortBy === field) setSortOrder((value) => value === 'ASC' ? 'DESC' : 'ASC')
     else {
       setSortBy(field)
@@ -192,13 +248,35 @@ export default function ResourcePage({ config, onNotify, openCreateRequest = fal
       <div className="panel data-panel">
         <div className="table-toolbar">
           <div className="table-title"><strong>{config.title}</strong><span>{pagination.total} records</span></div>
+          {config.filters?.map((filter) => (
+            <label key={filter.name} className="resource-filter">
+              <span>{filter.label}</span>
+              <select
+                value={filterValues[filter.name] || ''}
+                onChange={(event) => {
+                  setPage(1)
+                  setFilterValues((current) => {
+                    const next = { ...current }
+                    if (event.target.value) next[filter.name] = event.target.value
+                    else delete next[filter.name]
+                    return next
+                  })
+                }}
+              >
+                <option value="">All</option>
+                {(filter.options || fieldOptions[filter.name] || []).map((option) => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
+              </select>
+            </label>
+          ))}
           <label className="search-field"><Icon name="search" /><input value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder={`Search ${config.title.toLowerCase()}…`} aria-label={`Search ${config.title}`} /></label>
         </div>
         <div className="table-scroll">
           <table>
             <thead><tr>
-              {config.columns.map((column) => <th key={column.key} className={config.sortable.includes(column.key) ? 'sortable' : ''}>
-                {config.sortable.includes(column.key)
+              {config.columns.map((column) => <th key={column.key} className={sortable.includes(column.key) ? 'sortable' : ''}>
+                {sortable.includes(column.key)
                   ? <button type="button" onClick={() => toggleSort(column.key)}>{column.label}{sortBy === column.key && <span className="sort-indicator">{sortOrder === 'ASC' ? '↑' : '↓'}</span>}</button>
                   : column.label}
               </th>)}
@@ -231,7 +309,13 @@ export default function ResourcePage({ config, onNotify, openCreateRequest = fal
       {modalItem !== undefined && <Modal title={`${modalItem ? 'Edit' : 'Add'} ${config.singular}`} onClose={closeForm}>
         {formError && <div className="alert alert-error" role="alert">{formError}</div>}
         <form className="entity-form" onSubmit={save}>
-          {fields.map((field) => <Field key={field.name} field={field} value={values[field.name] ?? ''} onChange={(name, value) => setValues((current) => ({ ...current, [name]: value }))} />)}
+          {fields.filter((field) => !field.createOnly || !modalItem).map((field) => <Field
+            key={field.name}
+            field={field}
+            value={values[field.name] ?? ''}
+            options={field.options || fieldOptions[field.name]}
+            onChange={(name, value) => setValues((current) => ({ ...current, [name]: value }))}
+          />)}
           <div className="modal-actions form-full">
             <button type="button" className="button button-secondary" onClick={closeForm}>Cancel</button>
             <button type="submit" className="button button-primary" disabled={saving}>{saving ? 'Saving…' : modalItem ? 'Save changes' : `Create ${config.singular}`}</button>

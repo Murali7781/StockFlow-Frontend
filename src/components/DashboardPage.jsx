@@ -4,6 +4,21 @@ import Icon from './Icon'
 
 const number = new Intl.NumberFormat('en-US')
 const date = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+const moduleLinks = [
+  ['Products', 'products'],
+  ['Categories', 'products'],
+  ['Inventory', 'inventory'],
+  ['Movements', 'inventory'],
+  ['Suppliers', 'products'],
+  ['Customers', 'products'],
+  ['Warehouses', 'inventory'],
+  ['Purchase Orders', 'orders'],
+  ['Sales Orders', 'orders'],
+  ['Reports', 'reports'],
+  ['Notifications', 'notifications'],
+  ['Activity', 'activity'],
+  ['Settings', 'settings'],
+]
 
 function StatCard({ label, value, note, icon, tone }) {
   return (
@@ -202,6 +217,22 @@ export default function DashboardPage({ onNavigate, onAddProduct, user }) {
           tone="stat-orange"
         />
       </div>
+
+      <section className="panel module-launcher">
+        <div className="panel-heading">
+          <div><h2>Workspace modules</h2><p>Open any StockFlow module from one place.</p></div>
+        </div>
+        <div className="module-grid">
+          {moduleLinks.map(([label, icon]) => <button
+            type="button"
+            className="module-link"
+            key={label}
+            onClick={() => onNavigate(label)}
+          >
+            <span><Icon name={icon} size={16} /></span><strong>{label}</strong><Icon name="arrow" size={14} />
+          </button>)}
+        </div>
+      </section>
 
       <LowStockTable
         products={summary?.lowStockProducts || []}

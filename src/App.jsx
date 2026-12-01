@@ -5,17 +5,46 @@ import AuthScreen from './components/AuthScreen'
 import DashboardPage from './components/DashboardPage'
 import Icon from './components/Icon'
 import ResourcePage from './components/ResourcePage'
+import InventoryPage from './components/InventoryPage'
+import MovementsPage from './components/MovementsPage'
+import OrdersPage from './components/OrdersPage'
+import ReportsPage from './components/ReportsPage'
+import ActivityPage from './components/ActivityPage'
+import NotificationsPage from './components/NotificationsPage'
+import StockFlowChat from './components/StockFlowChat'
 import './App.css'
 
 const navigation = [
   { label: 'Dashboard', icon: 'dashboard' },
   { label: 'Products', icon: 'products' },
+  { label: 'Categories', icon: 'products' },
+  { label: 'Suppliers', icon: 'products' },
+  { label: 'Customers', icon: 'products' },
+  { label: 'Warehouses', icon: 'inventory' },
+  { label: 'Inventory', icon: 'inventory' },
+  { label: 'Movements', icon: 'inventory' },
+  { label: 'Purchase Orders', icon: 'orders' },
+  { label: 'Sales Orders', icon: 'orders' },
+  { label: 'Reports', icon: 'reports' },
+  { label: 'Notifications', icon: 'notifications' },
+  { label: 'Activity', icon: 'activity' },
   { label: 'Settings', icon: 'settings' },
 ]
 
 const pageRoutes = {
   Dashboard: '/dashboard',
   Products: '/products',
+  Categories: '/categories',
+  Suppliers: '/suppliers',
+  Customers: '/customers',
+  Warehouses: '/warehouses',
+  Inventory: '/inventory',
+  Movements: '/movements',
+  'Purchase Orders': '/purchase-orders',
+  'Sales Orders': '/sales-orders',
+  Reports: '/reports',
+  Notifications: '/notifications',
+  Activity: '/activity',
   Settings: '/settings',
 }
 const pagesByRoute = Object.fromEntries(
@@ -31,8 +60,16 @@ const productConfig = {
   defaultSort: 'name',
   sortable: ['name', 'sku', 'quantityOnHand', 'sellingPrice', 'createdAt'],
   columns: [
-    { key: 'name', label: 'Product' },
+    {
+      key: 'name',
+      label: 'Product',
+      render: (item) => <span className="product-name-cell">
+        {item.imageUrl && <img src={item.imageUrl} alt="" loading="lazy" />}
+        <strong>{item.name}</strong>
+      </span>,
+    },
     { key: 'sku', label: 'SKU' },
+    { key: 'category', label: 'Category', render: (item) => item.category?.name || 'Uncategorized' },
     {
       key: 'quantityOnHand',
       label: 'Quantity',
@@ -67,11 +104,107 @@ const productConfig = {
   fields: [
     { name: 'name', label: 'Product name', required: true, maxLength: 160 },
     { name: 'sku', label: 'SKU', required: true, maxLength: 80 },
-    { name: 'quantityOnHand', label: 'Quantity on hand', type: 'number', min: 0, defaultValue: 0 },
+    { name: 'categoryId', label: 'Category', type: 'select', optionsEndpoint: '/categories', optionsParams: { status: 'ACTIVE' } },
+    { name: 'quantityOnHand', label: 'Opening quantity', type: 'number', min: 0, defaultValue: 0, createOnly: true },
     { name: 'lowStockThreshold', label: 'Low stock threshold', type: 'number', min: 0 },
+    { name: 'maximumStock', label: 'Maximum stock', type: 'number', min: 0 },
+    { name: 'unit', label: 'Unit of measurement', maxLength: 32, defaultValue: 'unit' },
     { name: 'costPrice', label: 'Cost price', type: 'number', step: '0.01', min: 0 },
     { name: 'sellingPrice', label: 'Selling price', type: 'number', step: '0.01', min: 0 },
+    { name: 'imageUrl', label: 'Image URL', maxLength: 2048 },
+    { name: 'status', label: 'Status', type: 'select', options: [{ value: 'ACTIVE', label: 'Active' }, { value: 'INACTIVE', label: 'Inactive' }], defaultValue: 'ACTIVE' },
     { name: 'description', label: 'Description', multiline: true, full: true, maxLength: 10000 },
+  ],
+  filters: [
+    { name: 'categoryId', label: 'Category', optionsEndpoint: '/categories', optionsParams: { status: 'ACTIVE' } },
+    { name: 'status', label: 'Status', options: [{ value: 'ACTIVE', label: 'Active' }, { value: 'INACTIVE', label: 'Inactive' }] },
+  ],
+}
+
+const categoryConfig = {
+  path: '/categories',
+  title: 'Categories',
+  singular: 'Category',
+  eyebrow: 'PRODUCT ORGANIZATION',
+  description: 'Organize products into categories and manage their availability.',
+  defaultSort: 'name',
+  sortable: ['name', 'status', 'createdAt'],
+  columns: [
+    { key: 'name', label: 'Category' },
+    { key: 'description', label: 'Description' },
+    { key: 'productCount', label: 'Products', render: (item) => Number(item.productCount || 0).toLocaleString() },
+    { key: 'status', label: 'Status', render: (item) => <span className={`status-pill ${item.status === 'ACTIVE' ? 'status-healthy' : 'status-low'}`}>{item.status}</span> },
+  ],
+  fields: [
+    { name: 'name', label: 'Category name', required: true, maxLength: 120 },
+    { name: 'status', label: 'Status', type: 'select', options: [{ value: 'ACTIVE', label: 'Active' }, { value: 'INACTIVE', label: 'Inactive' }], defaultValue: 'ACTIVE' },
+    { name: 'description', label: 'Description', multiline: true, full: true, maxLength: 10000 },
+  ],
+  filters: [
+    { name: 'status', label: 'Status', options: [{ value: 'ACTIVE', label: 'Active' }, { value: 'INACTIVE', label: 'Inactive' }] },
+  ],
+}
+
+const supplierConfig = {
+  path: '/suppliers',
+  title: 'Suppliers',
+  singular: 'Supplier',
+  eyebrow: 'PROCUREMENT',
+  description: 'Manage supplier contacts used by your purchasing workflow.',
+  defaultSort: 'name',
+  columns: [
+    { key: 'name', label: 'Contact' },
+    { key: 'companyName', label: 'Company' },
+    { key: 'email', label: 'Email' },
+    { key: 'phone', label: 'Phone' },
+  ],
+  fields: [
+    { name: 'name', label: 'Contact name', required: true, maxLength: 160 },
+    { name: 'companyName', label: 'Company', maxLength: 160 },
+    { name: 'email', label: 'Email', type: 'email', maxLength: 254 },
+    { name: 'phone', label: 'Phone', maxLength: 40 },
+    { name: 'address', label: 'Address', multiline: true, full: true, maxLength: 10000 },
+  ],
+}
+
+const customerConfig = {
+  path: '/customers',
+  title: 'Customers',
+  singular: 'Customer',
+  eyebrow: 'SALES',
+  description: 'Manage customer contacts used by your sales workflow.',
+  defaultSort: 'name',
+  columns: [
+    { key: 'name', label: 'Contact' },
+    { key: 'companyName', label: 'Company' },
+    { key: 'email', label: 'Email' },
+    { key: 'phone', label: 'Phone' },
+  ],
+  fields: [
+    { name: 'name', label: 'Contact name', required: true, maxLength: 160 },
+    { name: 'companyName', label: 'Company', maxLength: 160 },
+    { name: 'email', label: 'Email', type: 'email', maxLength: 254 },
+    { name: 'phone', label: 'Phone', maxLength: 40 },
+    { name: 'address', label: 'Address', multiline: true, full: true, maxLength: 10000 },
+  ],
+}
+
+const warehouseConfig = {
+  path: '/warehouses',
+  title: 'Warehouses',
+  singular: 'Warehouse',
+  eyebrow: 'OPERATIONS',
+  description: 'Manage storage locations used for inventory movements and orders.',
+  defaultSort: 'name',
+  columns: [
+    { key: 'name', label: 'Warehouse' },
+    { key: 'address', label: 'Address' },
+    { key: 'isDefault', label: 'Default', render: (item) => item.isDefault ? 'Yes' : 'No' },
+  ],
+  fields: [
+    { name: 'name', label: 'Warehouse name', required: true, maxLength: 120 },
+    { name: 'isDefault', label: 'Default warehouse', type: 'checkbox', defaultValue: false },
+    { name: 'address', label: 'Address', multiline: true, full: true, maxLength: 500 },
   ],
 }
 
@@ -355,11 +488,32 @@ export default function App() {
                 onCreateRequestConsumed={() => setOpenProductCreate(false)}
               />}
             />
+            <Route
+              path="/categories"
+              element={<ResourcePage config={categoryConfig} onNotify={notify} />}
+            />
+            <Route path="/suppliers" element={<ResourcePage config={supplierConfig} onNotify={notify} />} />
+            <Route path="/customers" element={<ResourcePage config={customerConfig} onNotify={notify} />} />
+            <Route path="/warehouses" element={<ResourcePage config={warehouseConfig} onNotify={notify} />} />
+            <Route
+              path="/inventory"
+              element={<InventoryPage onNavigate={navigate} />}
+            />
+            <Route
+              path="/movements"
+              element={<MovementsPage onNotify={notify} />}
+            />
+            <Route path="/purchase-orders" element={<OrdersPage kind="purchase" onNotify={notify} />} />
+            <Route path="/sales-orders" element={<OrdersPage kind="sales" onNotify={notify} />} />
+            <Route path="/reports" element={<ReportsPage />} />
+            <Route path="/notifications" element={<NotificationsPage onNotify={notify} />} />
+            <Route path="/activity" element={<ActivityPage />} />
             <Route path="/settings" element={<SettingsPage onNotify={notify} />} />
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Routes>
         </main>
       </div>
+      <StockFlowChat />
       {toast && <div key={toast.id} className={`toast toast-${toast.type}`} role={toast.type === 'error' ? 'alert' : 'status'}>
         <span className="toast-indicator">{toast.type === 'error' ? '!' : '✓'}</span>
         <span>{toast.message}</span>
